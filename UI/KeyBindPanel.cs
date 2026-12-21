@@ -27,7 +27,7 @@ namespace ProbablyMouseTweaks.UI
             _panelId = modId + ".keybindings";
         }
 
-        internal static bool IsBlockingInput => _panel?.IsVisible == true ||
+        internal static bool IsBlockingInput => _panel?.IsVisible == true || BlacklistWindow.IsOpen ||
             _consumedFrame == Time.frameCount || KeyBindHelper.SuppressHotkeys;
 
         internal static void Tick()
@@ -67,9 +67,15 @@ namespace ProbablyMouseTweaks.UI
             _gear = gear;
             CustomUIBuilder.ClearContainer(gear.ContentRoot);
             var builder = new CustomUIBuilder(manager, gear);
-            builder.SetSize(400, 150).BeginRow(0f, TextAnchor.MiddleCenter)
-                .AddButton(ModSettings.Text("open_settings"), () => { gear.Close(); Open(); }, "launcher");
+            builder.SetSize(400, 200).BeginColumn(8f, TextAnchor.MiddleCenter);
+            builder.BeginRow(0f, TextAnchor.MiddleCenter);
+            builder.AddButton(ModSettings.Text("open_settings"), () => { gear.Close(); Open(); }, "launcher");
             builder.Last.SetPreferredSize(224, 42);
+            builder.End();
+            builder.BeginRow(0f, TextAnchor.MiddleCenter);
+            builder.AddButton(ModSettings.Text("blacklist_title"), () => { gear.Close(); BlacklistWindow.Open(); }, "blacklist_launcher");
+            builder.Last.SetPreferredSize(150, 34);
+            builder.End();
             builder.End();
             CustomUIBuilder.RebuildLayout(gear.ContentRoot);
         }
@@ -84,11 +90,15 @@ namespace ProbablyMouseTweaks.UI
                 return;
             }
             var builder = manager.CreateWindow(_panelId, ModSettings.Text("panel_title"), "overlay", manager.optionUIPrefab)
-                .UseMetaPrefabs().SetSize(380, 210).Center().SetCloseOnEscape(false)
+                .UseMetaPrefabs().SetSize(380, 250).Center().SetCloseOnEscape(false)
                 .OnClose(() => { _panel = null; _capture = Binding.None; _consumedFrame = Time.frameCount; });
             builder.BeginColumn(8f, TextAnchor.MiddleCenter);
             AddBinding(builder, "panel_binding", Binding.Panel);
             AddBinding(builder, "trigger_binding", Binding.Trigger);
+            builder.BeginRow(12f, TextAnchor.MiddleCenter);
+            builder.AddButton(ModSettings.Text("blacklist_title"), () => { Close(); BlacklistWindow.Open(); }, "blacklist_entry");
+            builder.Last.SetPreferredSize(180, 32);
+            builder.End();
             builder.AddLabel("", "hint").End();
             _panel = builder.Show();
             Refresh();
@@ -111,6 +121,7 @@ namespace ProbablyMouseTweaks.UI
             _panel.SetTitle(ModSettings.Text("panel_title"));
             _panel.Get("panel_binding").SetText(ModSettings.Text("panel_binding"));
             _panel.Get("trigger_binding").SetText(ModSettings.Text("trigger_binding"));
+            _panel.Get("blacklist_entry").SetText(ModSettings.Text("blacklist_title"));
             Refresh();
         }
 
